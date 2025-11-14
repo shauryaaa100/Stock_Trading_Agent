@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block title %}500 - Server Error{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-6 mx-auto text-center">
+        <div class="error-page">
+            <h1 class="display-1 text-danger">500</h1>
+            <h2>Internal Server Error</h2>
+            <p class="lead">Oops! Something went wrong on our end.</p>
+            <a href="/" class="btn btn-primary btn-lg mt-3">
+                <i class="fas fa-home"></i> Go Home
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .error-page {
+        padding: 100px 0;
+    }
+    .error-page h1 {
+        font-size: 120px;
+        font-weight: bold;
+    }
+</style>
+{% endblock %}

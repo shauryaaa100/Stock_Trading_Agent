@@ -1,0 +1,265 @@
+{% extends "base.html" %}
+
+{% block title %}Home - ML Trading Strategy{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="jumbotron bg-gradient text-white p-5 rounded">
+            <h1 class="display-4"><i class="fas fa-rocket"></i> ML Trading Strategy Platform</h1>
+            <p class="lead">Advanced machine learning models for stock market prediction and analysis</p>
+            <hr class="my-4">
+            <p>Train multiple ML models, make predictions, and visualize trading signals with an intuitive web interface.</p>
+        </div>
+    </div>
+</div>
+
+<!-- Status Cards -->
+<div class="row mt-4">
+    <div class="col-md-3">
+        <div class="card status-card bg-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title">Ticker Symbol</h6>
+                        <h3>{{ stats.ticker }}</h3>
+                    </div>
+                    <i class="fas fa-dollar-sign fa-3x opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card status-card {% if stats.data_available %}bg-success{% else %}bg-secondary{% endif %} text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title">Data Status</h6>
+                        <h3>{{ stats.total_records }}</h3>
+                        <small>records</small>
+                    </div>
+                    <i class="fas fa-database fa-3x opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card status-card {% if stats.models_trained %}bg-info{% else %}bg-warning{% endif %} text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title">Models Trained</h6>
+                        <h3>{% if stats.models_trained %}Yes{% else %}No{% endif %}</h3>
+                    </div>
+                    <i class="fas fa-brain fa-3x opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card status-card bg-danger text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title">Test Period</h6>
+                        <h6>{{ stats.test_start }}</h6>
+                    </div>
+                    <i class="fas fa-calendar fa-3x opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="row mt-4">
+    <div class="col-12">
+        <h3><i class="fas fa-bolt"></i> Quick Actions</h3>
+    </div>
+</div>
+
+<div class="row mt-3">
+    <div class="col-md-4">
+        <div class="card action-card h-100">
+            <div class="card-body text-center">
+                <i class="fas fa-download fa-4x text-primary mb-3"></i>
+                <h5 class="card-title">Collect Data</h5>
+                <p class="card-text">Download and process market data for {{ stats.ticker }}</p>
+                <a href="/data" class="btn btn-primary">Go to Data <i class="fas fa-arrow-right"></i></a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card action-card h-100">
+            <div class="card-body text-center">
+                <i class="fas fa-cogs fa-4x text-success mb-3"></i>
+                <h5 class="card-title">Train Models</h5>
+                <p class="card-text">Train Logistic Regression, Random Forest, and XGBoost models</p>
+                <a href="/train" class="btn btn-success">Train Now <i class="fas fa-arrow-right"></i></a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card action-card h-100">
+            <div class="card-body text-center">
+                <i class="fas fa-chart-line fa-4x text-info mb-3"></i>
+                <h5 class="card-title">View Predictions</h5>
+                <p class="card-text">Make predictions and analyze model performance</p>
+                <a href="/predict" class="btn btn-info">Predict <i class="fas fa-arrow-right"></i></a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-3">
+    <div class="col-md-4">
+        <div class="card action-card h-100">
+            <div class="card-body text-center">
+                <i class="fas fa-history fa-4x text-warning mb-3"></i>
+                <h5 class="card-title">Backtest Strategies</h5>
+                <p class="card-text">Simulate trading and analyze profitability metrics</p>
+                <a href="/backtest" class="btn btn-warning">Backtest <i class="fas fa-arrow-right"></i></a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card action-card h-100">
+            <div class="card-body text-center">
+                <i class="fas fa-tachometer-alt fa-4x text-danger mb-3"></i>
+                <h5 class="card-title">View Dashboard</h5>
+                <p class="card-text">Monitor metrics, charts, and model comparisons</p>
+                <a href="/dashboard" class="btn btn-danger">Dashboard <i class="fas fa-arrow-right"></i></a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card action-card h-100">
+            <div class="card-body text-center">
+                <i class="fas fa-code fa-4x text-secondary mb-3"></i>
+                <h5 class="card-title">API Access</h5>
+                <p class="card-text">RESTful API for data, training, and predictions</p>
+                <button class="btn btn-secondary" onclick="alert('API endpoints:\n/api/status\n/api/collect-data\n/api/train-models\n/api/predict\n/api/backtest\n/api/metrics')">View API <i class="fas fa-arrow-right"></i></button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Features Section -->
+<div class="row mt-5">
+    <div class="col-12">
+        <h3><i class="fas fa-star"></i> Platform Features</h3>
+    </div>
+</div>
+
+<div class="row mt-3">
+    <div class="col-md-6">
+        <div class="card mb-3">
+            <div class="card-body">
+                <h5><i class="fas fa-shield-alt text-success"></i> Anti-Overfitting Measures</h5>
+                <ul class="mb-0">
+                    <li>Time-series cross-validation</li>
+                    <li>Regularization techniques (L1/L2)</li>
+                    <li>Feature importance analysis</li>
+                    <li>Walk-forward validation</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card mb-3">
+            <div class="card-body">
+                <h5><i class="fas fa-robot text-primary"></i> Machine Learning Models</h5>
+                <ul class="mb-0">
+                    <li>Logistic Regression with balanced classes</li>
+                    <li>Random Forest with OOB scoring</li>
+                    <li>XGBoost with early stopping</li>
+                    <li>Ensemble predictions</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card mb-3">
+            <div class="card-body">
+                <h5><i class="fas fa-chart-bar text-warning"></i> Technical Indicators</h5>
+                <ul class="mb-0">
+                    <li>SMA, EMA, MACD</li>
+                    <li>RSI, Bollinger Bands</li>
+                    <li>ATR, Stochastic Oscillator</li>
+                    <li>Volume indicators (OBV)</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card mb-3">
+            <div class="card-body">
+                <h5><i class="fas fa-tachometer-alt text-danger"></i> Performance Metrics</h5>
+                <ul class="mb-0">
+                    <li>Accuracy, Precision, Recall</li>
+                    <li>F1 Score, ROC-AUC</li>
+                    <li>Confusion Matrix</li>
+                    <li>Model comparison reports</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Getting Started -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card bg-light">
+            <div class="card-body">
+                <h4><i class="fas fa-info-circle"></i> Getting Started</h4>
+                <ol>
+                    <li><strong>Collect Data:</strong> Navigate to the Data page and download market data</li>
+                    <li><strong>Train Models:</strong> Go to Train Models and click "Start Training"</li>
+                    <li><strong>Make Predictions:</strong> View predictions and analyze model performance</li>
+                    <li><strong>Dashboard:</strong> Monitor all metrics and visualizations in one place</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .jumbotron {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+    
+    .status-card {
+        transition: transform 0.3s;
+        border: none;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+    
+    .status-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+    }
+    
+    .action-card {
+        transition: transform 0.3s;
+        border: none;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    
+    .action-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+    }
+</style>
+{% endblock %}

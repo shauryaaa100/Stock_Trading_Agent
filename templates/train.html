@@ -1,0 +1,264 @@
+{% extends "base.html" %}
+
+{% block title %}Train Models - ML Trading Strategy{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h2><i class="fas fa-brain"></i> Train Machine Learning Models</h2>
+        <p class="text-muted">Train Logistic Regression, Random Forest, and XGBoost models</p>
+    </div>
+</div>
+
+<!-- Training Control Panel -->
+<div class="row mt-4">
+    <div class="col-lg-8 mx-auto">
+        <div class="card">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0"><i class="fas fa-cogs"></i> Model Training Control</h5>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle"></i> <strong>Enhanced Training Process:</strong>
+                    <ul class="mb-0 mt-2">
+                        <li>Advanced feature selection using mutual information</li>
+                        <li>Hyperparameter tuning with RandomizedSearchCV</li>
+                        <li>Time-series cross-validation (3 folds)</li>
+                        <li>Threshold optimization for better accuracy</li>
+                        <li>Ensemble model (voting classifier)</li>
+                        <li>Target: >50% accuracy with anti-overfitting</li>
+                    </ul>
+                </div>
+                
+                <div class="d-grid gap-2 mt-4">
+                    <button class="btn btn-success btn-lg" id="trainButton" onclick="startTraining()">
+                        <i class="fas fa-play"></i> Start Training
+                    </button>
+                </div>
+                
+                <div id="trainingStatus" class="mt-4" style="display: none;">
+                    <div class="progress" style="height: 30px;">
+                        <div class="progress-bar progress-bar-striped progress-bar-animated" 
+                             role="progressbar" style="width: 100%">
+                            Training in progress...
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="trainingResults" class="mt-4" style="display: none;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Model Information -->
+<div class="row mt-4">
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-header bg-primary text-white">
+                <h6 class="mb-0"><i class="fas fa-chart-line"></i> Logistic Regression</h6>
+            </div>
+            <div class="card-body">
+                <h6>Features:</h6>
+                <ul class="small">
+                    <li>Hyperparameter tuning (20 iterations)</li>
+                    <li>L1/L2 regularization search</li>
+                    <li>Balanced class weights</li>
+                    <li>Solver optimization</li>
+                    <li>Time-series CV</li>
+                </ul>
+                <h6>Best For:</h6>
+                <p class="small">Linear relationships, interpretability</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-header bg-info text-white">
+                <h6 class="mb-0"><i class="fas fa-tree"></i> Random Forest</h6>
+            </div>
+            <div class="card-body">
+                <h6>Features:</h6>
+                <ul class="small">
+                    <li>Hyperparameter search (30 iterations)</li>
+                    <li>200-500 trees</li>
+                    <li>Depth optimization (8-20)</li>
+                    <li>Out-of-bag scoring</li>
+                    <li>Feature importance</li>
+                </ul>
+                <h6>Best For:</h6>
+                <p class="small">Non-linear patterns, robustness</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-header bg-warning text-dark">
+                <h6 class="mb-0"><i class="fas fa-bolt"></i> XGBoost</h6>
+            </div>
+            <div class="card-body">
+                <h6>Features:</h6>
+                <ul class="small">
+                    <li>Extensive tuning (40 iterations)</li>
+                    <li>Learning rate optimization</li>
+                    <li>L1/L2 regularization</li>
+                    <li>Early stopping</li>
+                    <li>Subsample optimization</li>
+                </ul>
+                <h6>Best For:</h6>
+                <p class="small">Complex patterns, high accuracy</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-12 mt-3">
+        <div class="card h-100">
+            <div class="card-header bg-success text-white">
+                <h6 class="mb-0"><i class="fas fa-users"></i> Ensemble Model (New!)</h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>Features:</h6>
+                        <ul class="small">
+                            <li>Soft voting classifier</li>
+                            <li>Combines all 3 models</li>
+                            <li>Weighted predictions (1:2:2)</li>
+                            <li>More weight to tree models</li>
+                            <li>Improved robustness</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>Best For:</h6>
+                        <p class="small">Maximum accuracy and reliability by combining strengths of all models</p>
+                        <div class="alert alert-success mt-2 small mb-0">
+                            <strong>Pro Tip:</strong> The ensemble often performs better than individual models!
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Training Logs -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-dark text-white">
+                <h5 class="mb-0"><i class="fas fa-terminal"></i> Training Logs</h5>
+            </div>
+            <div class="card-body">
+                <pre id="trainingLogs" class="bg-dark text-light p-3" style="max-height: 400px; overflow-y: auto;">
+Waiting to start training...
+                </pre>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function startTraining() {
+    const button = $('#trainButton');
+    const status = $('#trainingStatus');
+    const results = $('#trainingResults');
+    const logs = $('#trainingLogs');
+    
+    // Disable button and show progress
+    button.prop('disabled', true);
+    status.show();
+    results.hide();
+    
+    // Update logs
+    logs.text('Starting model training...\n');
+    
+    // Make API call
+    $.ajax({
+        url: '/api/train-models',
+        method: 'POST',
+        contentType: 'application/json',
+        success: function(response) {
+            status.hide();
+            button.prop('disabled', false);
+            
+            if (response.success) {
+                // Display success message
+                let html = `
+                    <div class="alert alert-success">
+                        <h5><i class="fas fa-check-circle"></i> Training Completed Successfully!</h5>
+                        <p class="mb-0">${response.message}</p>
+                    </div>
+                    
+                    <h6 class="mt-3">Trained Models:</h6>
+                    <ul>
+                `;
+                
+                response.models.forEach(model => {
+                    html += `<li><strong>${model.replace('_', ' ').toUpperCase()}</strong></li>`;
+                });
+                
+                html += '</ul><h6 class="mt-3">Performance Metrics:</h6>';
+                html += '<div class="table-responsive"><table class="table table-striped">';
+                html += '<thead><tr><th>Model</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1</th><th>ROC-AUC</th></tr></thead><tbody>';
+                
+                for (let [model, metrics] of Object.entries(response.metrics)) {
+                    html += `
+                        <tr>
+                            <td><strong>${model.replace('_', ' ').toUpperCase()}</strong></td>
+                            <td>${(metrics.accuracy * 100).toFixed(2)}%</td>
+                            <td>${(metrics.precision * 100).toFixed(2)}%</td>
+                            <td>${(metrics.recall * 100).toFixed(2)}%</td>
+                            <td>${(metrics.f1 * 100).toFixed(2)}%</td>
+                            <td>${(metrics.roc_auc * 100).toFixed(2)}%</td>
+                        </tr>
+                    `;
+                }
+                
+                html += '</tbody></table></div>';
+                html += '<div class="mt-3"><a href="/dashboard" class="btn btn-primary">View Dashboard</a> ';
+                html += '<a href="/predict" class="btn btn-success">Make Predictions</a></div>';
+                
+                results.html(html).show();
+                
+                // Update logs
+                logs.append('\n✅ Training completed successfully!\n');
+                logs.append(`✅ Models trained: ${response.models.join(', ')}\n`);
+                
+            } else {
+                results.html(`
+                    <div class="alert alert-danger">
+                        <h5><i class="fas fa-exclamation-triangle"></i> Training Failed</h5>
+                        <p>${response.error}</p>
+                    </div>
+                `).show();
+                
+                logs.append(`\n❌ Error: ${response.error}\n`);
+            }
+        },
+        error: function(xhr) {
+            status.hide();
+            button.prop('disabled', false);
+            
+            const error = xhr.responseJSON ? xhr.responseJSON.error : 'Unknown error';
+            
+            results.html(`
+                <div class="alert alert-danger">
+                    <h5><i class="fas fa-exclamation-triangle"></i> Training Failed</h5>
+                    <p>${error}</p>
+                </div>
+            `).show();
+            
+            logs.append(`\n❌ Error: ${error}\n`);
+            
+            if (xhr.responseJSON && xhr.responseJSON.traceback) {
+                logs.append(`\nTraceback:\n${xhr.responseJSON.traceback}\n`);
+            }
+        }
+    });
+}
+</script>
+{% endblock %}

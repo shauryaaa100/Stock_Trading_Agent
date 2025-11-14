@@ -1,0 +1,536 @@
+{% extends "base.html" %}
+
+{% block title %}Backtesting - ML Trading Strategy{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h2><i class="fas fa-chart-line"></i> Strategy Backtesting</h2>
+        <p class="text-muted">Simulate trading performance and analyze profitability</p>
+    </div>
+</div>
+
+<!-- Backtest Configuration -->
+<div class="row mt-4">
+    <div class="col-lg-8 mx-auto">
+        <div class="card">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0"><i class="fas fa-cogs"></i> Backtest Configuration</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="modelSelect" class="form-label">Select Model:</label>
+                        <select class="form-select" id="modelSelect">
+                            <option value="">-- Choose Model --</option>
+                            {% for model in models %}
+                            <option value="{{ model }}">{{ model.replace('_', ' ').upper() }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="col-md-6 mb-3">
+                        <label for="initialCapital" class="form-label">Initial Capital ($):</label>
+                        <input type="number" class="form-control" id="initialCapital" value="10000" min="100" step="100">
+                    </div>
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="commission" class="form-label">Commission Rate (%):</label>
+                        <input type="number" class="form-control" id="commission" value="0.1" min="0" max="5" step="0.01">
+                        <small class="text-muted">Typical: 0.1% per trade</small>
+                    </div>
+                    
+                    <div class="col-md-6 mb-3">
+                        <label for="slippage" class="form-label">Slippage Rate (%):</label>
+                        <input type="number" class="form-control" id="slippage" value="0.05" min="0" max="1" step="0.01">
+                        <small class="text-muted">Price impact: 0.05%</small>
+                    </div>
+                </div>
+                
+                <div class="d-grid gap-2 mt-3">
+                    <button class="btn btn-success btn-lg" onclick="runBacktest()">
+                        <i class="fas fa-play"></i> Run Backtest
+                    </button>
+                </div>
+                
+                <div id="loadingStatus" class="mt-3" style="display: none;">
+                    <div class="progress">
+                        <div class="progress-bar progress-bar-striped progress-bar-animated bg-success" 
+                             role="progressbar" style="width: 100%">
+                            Running backtest simulation...
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Results Section -->
+<div class="row mt-4" id="resultsSection" style="display: none;">
+    <!-- Performance Summary Cards -->
+    <div class="col-12 mb-3">
+        <h4><i class="fas fa-chart-bar"></i> Performance Summary</h4>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card text-white bg-primary">
+            <div class="card-body text-center">
+                <h6 class="card-title">Initial Capital</h6>
+                <h3 id="initialCapitalMetric">--</h3>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card text-white bg-success">
+            <div class="card-body text-center">
+                <h6 class="card-title">Final Capital</h6>
+                <h3 id="finalCapitalMetric">--</h3>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card text-white bg-info">
+            <div class="card-body text-center">
+                <h6 class="card-title">Total Return</h6>
+                <h3 id="totalReturnMetric">--</h3>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card text-white bg-warning">
+            <div class="card-body text-center">
+                <h6 class="card-title">Total Profit/Loss</h6>
+                <h3 id="totalProfitMetric">--</h3>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Trade Statistics -->
+<div class="row mt-4" id="tradeStatsSection" style="display: none;">
+    <div class="col-12 mb-3">
+        <h4><i class="fas fa-exchange-alt"></i> Trade Statistics</h4>
+    </div>
+    
+    <div class="col-md-2">
+        <div class="card">
+            <div class="card-body text-center">
+                <h6 class="card-title text-muted">Total Trades</h6>
+                <h4 id="numTradesMetric">--</h4>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-2">
+        <div class="card">
+            <div class="card-body text-center">
+                <h6 class="card-title text-muted">Win Rate</h6>
+                <h4 id="winRateMetric">--</h4>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-2">
+        <div class="card">
+            <div class="card-body text-center">
+                <h6 class="card-title text-muted">Avg Win</h6>
+                <h4 id="avgWinMetric">--</h4>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-2">
+        <div class="card">
+            <div class="card-body text-center">
+                <h6 class="card-title text-muted">Avg Loss</h6>
+                <h4 id="avgLossMetric">--</h4>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-2">
+        <div class="card">
+            <div class="card-body text-center">
+                <h6 class="card-title text-muted">Sharpe Ratio</h6>
+                <h4 id="sharpeMetric">--</h4>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-2">
+        <div class="card">
+            <div class="card-body text-center">
+                <h6 class="card-title text-muted">Max Drawdown</h6>
+                <h4 id="maxDrawdownMetric">--</h4>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Strategy Comparison -->
+<div class="row mt-4" id="comparisonSection" style="display: none;">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-dark text-white">
+                <h5 class="mb-0"><i class="fas fa-trophy"></i> Strategy vs Buy-and-Hold</h5>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-md-4">
+                        <h6>ML Trading Strategy</h6>
+                        <h3 class="text-primary" id="strategyReturn">--</h3>
+                        <p class="text-muted" id="strategyFinal">--</p>
+                    </div>
+                    <div class="col-md-4">
+                        <h6>Buy-and-Hold</h6>
+                        <h3 class="text-secondary" id="buyHoldReturn">--</h3>
+                        <p class="text-muted" id="buyHoldFinal">--</p>
+                    </div>
+                    <div class="col-md-4">
+                        <h6>Outperformance</h6>
+                        <h3 id="outperformance">--</h3>
+                        <p class="text-muted" id="winner">--</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts -->
+<div class="row mt-4" id="chartsSection" style="display: none;">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="fas fa-chart-area"></i> Portfolio Value Over Time</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="portfolioChart" height="300"></canvas>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0"><i class="fas fa-chart-line"></i> Cumulative Returns</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="returnsChart" height="300"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Trade History Table -->
+<div class="row mt-4" id="tradesSection" style="display: none;">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0"><i class="fas fa-list"></i> Trade History</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive" style="max-height: 400px; overflow-y: auto;">
+                    <table class="table table-striped table-hover" id="tradesTable">
+                        <thead class="table-dark sticky-top">
+                            <tr>
+                                <th>Date</th>
+                                <th>Action</th>
+                                <th>Price</th>
+                                <th>Shares</th>
+                                <th>Commission</th>
+                                <th>Probability</th>
+                                <th>P/L</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tradesTableBody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let portfolioChart, returnsChart;
+
+function runBacktest() {
+    const modelName = $('#modelSelect').val();
+    const initialCapital = parseFloat($('#initialCapital').val());
+    const commission = parseFloat($('#commission').val()) / 100;
+    const slippage = parseFloat($('#slippage').val()) / 100;
+    
+    if (!modelName) {
+        alert('Please select a model first!');
+        return;
+    }
+    
+    const loading = $('#loadingStatus');
+    const results = $('#resultsSection');
+    const tradeStats = $('#tradeStatsSection');
+    const comparison = $('#comparisonSection');
+    const charts = $('#chartsSection');
+    const trades = $('#tradesSection');
+    
+    loading.show();
+    results.hide();
+    tradeStats.hide();
+    comparison.hide();
+    charts.hide();
+    trades.hide();
+    
+    $.ajax({
+        url: '/api/backtest',
+        method: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify({
+            model_name: modelName,
+            initial_capital: initialCapital,
+            commission: commission,
+            slippage: slippage
+        }),
+        success: function(response) {
+            loading.hide();
+            
+            console.log('Backtest response:', response);
+            
+            if (response.success) {
+                displayResults(response.backtest_results);
+                results.show();
+                tradeStats.show();
+                comparison.show();
+                charts.show();
+                trades.show();
+            } else {
+                const errorMsg = response.error || 'Unknown error occurred';
+                const trace = response.traceback || '';
+                console.error('Backtest error:', errorMsg, trace);
+                alert('Error: ' + errorMsg + (trace ? '\n\nSee console for details' : ''));
+            }
+        },
+        error: function(xhr, status, error) {
+            loading.hide();
+            console.error('AJAX error:', xhr, status, error);
+            
+            let errorMsg = 'Unknown error';
+            if (xhr.responseJSON) {
+                errorMsg = xhr.responseJSON.error || xhr.responseJSON.message || 'Server error';
+                if (xhr.responseJSON.traceback) {
+                    console.error('Traceback:', xhr.responseJSON.traceback);
+                }
+            } else if (xhr.responseText) {
+                console.error('Response text:', xhr.responseText);
+                errorMsg = xhr.statusText || 'Server error';
+            }
+            
+            alert('Error running backtest: ' + errorMsg + '\n\nCheck browser console for details.');
+        }
+    });
+}
+
+function displayResults(results) {
+    console.log('Displaying results:', results);
+    
+    try {
+        // Performance Summary
+        $('#initialCapitalMetric').text('$' + results.initial_capital.toLocaleString());
+        $('#finalCapitalMetric').text('$' + results.final_capital.toLocaleString());
+        
+        const returnClass = results.total_return >= 0 ? 'text-success' : 'text-danger';
+        $('#totalReturnMetric').html(`<span class="${returnClass}">${results.total_return.toFixed(2)}%</span>`);
+        
+        const profitClass = results.total_profit >= 0 ? 'text-success' : 'text-danger';
+        $('#totalProfitMetric').html(`<span class="${profitClass}">$${results.total_profit.toFixed(2)}</span>`);
+        
+        // Trade Statistics
+        $('#numTradesMetric').text(results.num_trades);
+        $('#winRateMetric').text(results.win_rate.toFixed(1) + '%');
+        $('#avgWinMetric').text('$' + results.avg_win.toFixed(2));
+        $('#avgLossMetric').text('$' + results.avg_loss.toFixed(2));
+        $('#sharpeMetric').text(results.sharpe_ratio.toFixed(3));
+        $('#maxDrawdownMetric').text(results.max_drawdown.toFixed(2) + '%');
+        
+        console.log('Metrics displayed successfully');
+    } catch (e) {
+        console.error('Error displaying metrics:', e);
+        throw e;
+    }
+    
+    try {
+        // Strategy Comparison
+        $('#strategyReturn').text(results.total_return.toFixed(2) + '%');
+        $('#strategyFinal').text('$' + results.final_capital.toLocaleString());
+        $('#buyHoldReturn').text(results.buy_hold.return.toFixed(2) + '%');
+        $('#buyHoldFinal').text('$' + results.buy_hold.final_capital.toLocaleString());
+        
+        const outperf = results.total_return - results.buy_hold.return;
+        const outperfClass = outperf >= 0 ? 'text-success' : 'text-danger';
+        $('#outperformance').html(`<span class="${outperfClass}">${outperf.toFixed(2)}%</span>`);
+        $('#winner').html(outperf >= 0 ? 
+            '<i class="fas fa-trophy text-warning"></i> ML Strategy Wins!' : 
+            '<i class="fas fa-trophy text-secondary"></i> Buy-and-Hold Wins');
+        
+        console.log('Comparison displayed successfully');
+    } catch (e) {
+        console.error('Error displaying comparison:', e);
+        throw e;
+    }
+    
+    try {
+        // Display charts
+        displayPortfolioChart(results.portfolio_history);
+        displayReturnsChart(results.portfolio_history, results.initial_capital);
+        
+        console.log('Charts displayed successfully');
+    } catch (e) {
+        console.error('Error displaying charts:', e);
+        throw e;
+    }
+    
+    try {
+        // Display trades table
+        displayTradesTable(results.trades);
+        
+        console.log('Trades table displayed successfully');
+    } catch (e) {
+        console.error('Error displaying trades:', e);
+        throw e;
+    }
+}
+
+function displayPortfolioChart(history) {
+    const ctx = document.getElementById('portfolioChart').getContext('2d');
+    
+    const labels = history.map(h => h.date);
+    const values = history.map(h => h.value);
+    
+    if (portfolioChart) portfolioChart.destroy();
+    
+    portfolioChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Portfolio Value',
+                data: values,
+                borderColor: 'rgba(54, 162, 235, 1)',
+                backgroundColor: 'rgba(54, 162, 235, 0.1)',
+                borderWidth: 2,
+                fill: true,
+                tension: 0.1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'top'
+                }
+            },
+            scales: {
+                x: {
+                    ticks: {
+                        maxTicksLimit: 10
+                    }
+                },
+                y: {
+                    ticks: {
+                        callback: function(value) {
+                            return '$' + value.toLocaleString();
+                        }
+                    }
+                }
+            }
+        }
+    });
+}
+
+function displayReturnsChart(history, initialCapital) {
+    const ctx = document.getElementById('returnsChart').getContext('2d');
+    
+    const labels = history.map(h => h.date);
+    const returns = history.map(h => ((h.value - initialCapital) / initialCapital) * 100);
+    
+    if (returnsChart) returnsChart.destroy();
+    
+    returnsChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Cumulative Return (%)',
+                data: returns,
+                borderColor: 'rgba(75, 192, 192, 1)',
+                backgroundColor: 'rgba(75, 192, 192, 0.1)',
+                borderWidth: 2,
+                fill: true,
+                tension: 0.1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'top'
+                }
+            },
+            scales: {
+                x: {
+                    ticks: {
+                        maxTicksLimit: 10
+                    }
+                },
+                y: {
+                    ticks: {
+                        callback: function(value) {
+                            return value.toFixed(1) + '%';
+                        }
+                    }
+                }
+            }
+        }
+    });
+}
+
+function displayTradesTable(trades) {
+    let html = '';
+    
+    for (let trade of trades) {
+        const actionBadge = trade.action.includes('BUY') ? 
+            '<span class="badge bg-success">BUY</span>' : 
+            '<span class="badge bg-danger">SELL</span>';
+        
+        // Check if profit_loss exists and is not null
+        let plValue = '--';
+        if (trade.profit_loss !== undefined && trade.profit_loss !== null) {
+            plValue = `<span class="${trade.profit_loss >= 0 ? 'text-success' : 'text-danger'}">$${trade.profit_loss.toFixed(2)}</span>`;
+        }
+        
+        html += `
+            <tr>
+                <td>${trade.date}</td>
+                <td>${actionBadge}</td>
+                <td>$${trade.price.toFixed(2)}</td>
+                <td>${trade.shares.toFixed(2)}</td>
+                <td>$${trade.commission.toFixed(2)}</td>
+                <td>${(trade.probability * 100).toFixed(1)}%</td>
+                <td>${plValue}</td>
+            </tr>
+        `;
+    }
+    
+    $('#tradesTableBody').html(html);
+}
+</script>
+{% endblock %}
